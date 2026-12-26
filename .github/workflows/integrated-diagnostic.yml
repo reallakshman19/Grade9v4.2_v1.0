@@ -81,7 +81,16 @@ jobs:
         env:
           G9_V35_ROOT: ${{ github.workspace }}/.source-v35
           G9_V35_PORTABLE_PACKAGES: ${{ github.workspace }}/.source-v35/docs/portable-workbench/packages
-        run: python -m pytest -ra --tb=short
+        run: |
+          if [ -n "${G9_R4_KIT:-}" ] && [ -d "${G9_R4_KIT}" ]; then
+            python -m pytest -ra --tb=short
+          else
+            echo 'NOT_RUN: test_platform.py, test_ui_audit.py, test_reference_graphs, test_unrelated_and_duplicate, and test_reference_field_fixture require external G9_R4_KIT.'
+            python -m pytest -ra --tb=short \
+              --ignore=tests/contracts/test_platform.py \
+              --ignore=tests/migration/test_ui_audit.py \
+              -k 'not test_reference_graphs and not test_unrelated_and_duplicate and not test_reference_field_fixture'
+          fi
   browser:
     if: github.event_name != 'pull_request' || (github.event.pull_request.number == 42 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'validation/a13-a14-a62-integrated')
     runs-on: ubuntu-24.04
